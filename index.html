@@ -1,0 +1,1262 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>ELA Regents Reading Quiz</title>
+    <style>
+        /* General PWA/Mobile Styling */
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+            margin: 0;
+            padding: 0;
+            background-color: #f4f7f9;
+            color: #333;
+        }
+        .page {
+            padding: 15px;
+            display: none;
+            min-height: 100vh;
+            box-sizing: border-box;
+        }
+        .page.active {
+            display: block;
+        }
+        h1, h2, h3 {
+            color: #1e3a8a;
+            border-bottom: 2px solid #bfdbfe;
+            padding-bottom: 5px;
+        }
+        /* New Style for Passage Summaries */
+        .summary-container {
+            margin-top: 20px;
+            padding: 15px;
+            border: 1px solid #d1fae5;
+            border-radius: 8px;
+            background-color: #f0fdf4; /* Green-50 */
+        }
+        .summary-container h3 {
+            color: #059669; /* Green-600 */
+            border-bottom: 1px solid #a7f3d0;
+            padding-bottom: 5px;
+        }
+        .summary-box {
+            margin-bottom: 15px;
+            padding: 10px;
+            border-left: 4px solid #34d399; /* Emerald-400 */
+            background-color: #fff;
+            border-radius: 4px;
+        }
+        .summary-box strong {
+            display: block;
+            margin-top: 5px;
+            color: #10b981;
+        }
+        /* End New Style */
+        button, select {
+            padding: 10px 15px;
+            margin: 5px 0;
+            border-radius: 8px;
+            cursor: pointer;
+            border: 1px solid #1e3a8a;
+            font-size: 16px;
+            transition: background-color 0.2s, transform 0.1s;
+        }
+        button:active {
+            transform: scale(0.98);
+        }
+        input[type="text"] {
+            padding: 10px;
+            margin: 10px 0;
+            border-radius: 8px;
+            border: 1px solid #ccc;
+            width: 100%;
+            box-sizing: border-box;
+        }
+
+        /* Home Page Specifics */
+        #home p {
+            background-color: #e0f2fe;
+            padding: 15px;
+            border-left: 5px solid #3b82f6;
+            margin-top: 20px;
+        }
+        .strategy-guide h3 {
+            color: #059669;
+            border-bottom: 1px solid #a7f3d0;
+        }
+        .strategy-guide ol {
+            padding-left: 20px;
+        }
+        .strategy-guide li {
+            margin-bottom: 10px;
+        }
+
+        /* Quiz Page Specifics - Optimized Fonts */
+        #quiz h2 { /* Passage Titles */
+            font-size: 1.5em; 
+            color: #059669;
+            border-bottom: 2px solid #a7f3d0;
+            padding-top: 10px;
+        }
+        .passage {
+            margin-bottom: 20px;
+            border: 1px solid #ccc;
+            padding: 10px;
+            background-color: #fff;
+            white-space: pre-wrap;
+            line-height: 1.4;
+        }
+        .question-container {
+            margin-bottom: 25px;
+            padding: 10px;
+            border: 1px solid #bae6fd;
+            border-radius: 8px;
+            background-color: #fff;
+        }
+        .question-container p { /* Question Text */
+            font-size: 1.15em; 
+            font-weight: bold;
+            margin-top: 0;
+        }
+
+        .options label {
+            display: block;
+            padding: 10px;
+            margin: 5px 0;
+            border: 1px solid #ddd;
+            border-radius: 4px;
+            cursor: pointer;
+            transition: background-color 0.2s;
+        }
+        .options input[type="radio"] {
+            display: none;
+        }
+        /* Green background for selected option */
+        .options input[type="radio"]:checked + label {
+            background-color: #86efac; /* Tailwind green-300 */
+            border-color: #16a34a; /* Tailwind green-600 */
+            font-weight: bold;
+        }
+        .hint-button {
+            background-color: #fef08a;
+            border-color: #f59e0b;
+            margin-top: 10px;
+            font-size: 14px;
+        }
+        .hint-text {
+            margin-top: 10px;
+            padding: 10px;
+            border-left: 3px solid #f59e0b;
+            background-color: #fefce8;
+            font-style: italic;
+            display: none;
+        }
+
+        /* Results Page Specifics */
+        #results h3 {
+            color: #b91c1c;
+        }
+        .score-display {
+            padding: 20px;
+            background-color: #d1fae5;
+            border-radius: 10px;
+            margin-bottom: 20px;
+            text-align: center;
+        }
+        .incorrect-answer {
+            background-color: #fee2e2;
+            padding: 10px;
+            border-left: 5px solid #ef4444;
+            margin-bottom: 15px;
+        }
+        .incorrect-answer h4 {
+            color: #b91c1c;
+            margin-top: 0;
+        }
+        .correct-answer-display {
+             color: #16a34a;
+             font-weight: bold;
+        }
+    </style>
+</head>
+<body>
+
+    <div id="home" class="page active">
+        <h1>ELA Regents Reading Quiz</h1>
+        <hr>
+
+        <h2>Audio & User Setup</h2>
+        <div style="display: flex; gap: 10px; margin-bottom: 15px;">
+            <select id="voice-selector">
+                <option value="" disabled selected>Loading Voices...</option>
+            </select>
+            <button id="read-aloud-btn" disabled>Start Full Text Read Aloud</button>
+        </div>
+        <p id="tts-status" style="font-style: italic; color: #78716c;"></p>
+
+        <input type="text" id="username" placeholder="Enter Your Name">
+        <button onclick="startQuiz()" style="background-color: #3b82f6; color: white; border-color: #3b82f6;">Practice ELA Regent Quiz</button>
+        <hr>
+
+        <h2>Instructions & Strategy Guide</h2>
+
+        <p>
+            **Closely read each of the three passages below.** After each passage, there are several multiple-choice questions. Select the best suggested answer to each question and record your answer on the separate answer sheet provided for you. You may use the margins to take notes as you read.
+        </p>
+
+        <div class="strategy-guide">
+            <h3>🔑 Reading Comprehension Strategy for ELA Regents</h3>
+            <p>The ELA Regents reading section tests both general understanding and deep analytical skills, often focusing on specific line references. Follow this strategic reading and answering order for maximum efficiency:</p>
+            
+            <ol>
+                <li>
+                    **Read the Questions FIRST (Targeted Reading):** Before reading any part of the passage, quickly read all the questions. **Crucially, pay close attention to questions that specify a line number or line range (e.g., "Lines 8 through 16 create a mood of...")**. These questions tell you exactly where to focus your reading effort.
+                </li>
+                <li>
+                    **Engage with the Beginning and End (The Big Picture):** Read the first paragraph and the last paragraph of the passage carefully. These sections usually contain the main idea, thesis, or ultimate conclusion of the author, providing essential context for the whole piece.
+                </li>
+                <li>
+                    **Skim the Middle (Contextual Flow):** Quickly read the remaining paragraphs. Do not stop to analyze every detail yet, but notice the *flow* of ideas and the *topic* of each paragraph. This creates a mental map.
+                </li>
+                <li>
+                    **Execute Line-Specific Questions (Precision Strike):** Return to the questions that reference specific lines. **Go immediately to that line range in the text and read the lines just before and after the specified range.** The answer often lies in the immediate context of the referenced lines.
+                </li>
+                <li>
+                    **Answer General Questions (Synthesize):** Now, tackle the questions about the central idea, theme, or author's purpose. Use the big picture understanding gained from the first and last paragraphs, reinforced by your skim, to select the best answer.
+                </li>
+            </ol>
+            
+            <p style="border: 2px solid #3b82f6; padding: 10px; background-color: #e0f2fe;">**Key Takeaway:** The ELA Regents often tests your ability to return to and analyze specific text evidence. **Never rely on memory!** Always go back to the text lines referenced in the question to find the best support for your answer.</p>
+        </div>
+        <hr>
+
+        <div class="summary-container">
+            <h2>Passage Summaries (English)</h2>
+            <p>A brief overview of the three reading passages, including their content and main idea.</p>
+            
+            <div class="summary-box">
+                <h3>Passage A: Of Time and Third Avenue (Short Story Excerpt)</h3>
+                <p>This excerpt introduces Mr. Boyne, a peculiar, squeaky-clothed stranger who rents the back room of Mr. Macy’s tavern in 1951. Using advanced technology and probability calculations, Boyne successfully orchestrates a meeting with Oliver Wilson Knight and Jane Clinton, confirming their arrival with a 99.9807% probability. The crux of the encounter is a 1990 edition of *The World Almanac* that Knight mistakenly purchased in 1951. Boyne, implying he is a time-traveling agent, insists Knight must return the future almanac, which represents a "dislocation" in the time stream. Knight is initially skeptical but eventually relents, only to discover Boyne’s farewell "token" to Macy—a counterfeit hundred-dollar bill dated "Series 1980 D" and signed by "Oliver Wilson Knight, Secretary of the Treasury." This shocking realization validates Boyne's fantastical claims.
+                <strong>Central Theme:</strong> The main idea is that authentic success and meaning in life must be achieved through personal endeavor and integrity, not through the unearned gift of foreknowledge. Boyne argues that cheating the "game of life" by using future information would lead to guilt and a "pointless life." The story uses the paradox of Knight's future self being a high-ranking government official to imply that Knight's ultimate success was always destined, provided he played the game honestly by choosing to return the almanac.
+                </p>
+            </div>
+
+            <div class="summary-box">
+                <h3>Passage B: Native Memory (Poem)</h3>
+                <p>The poem is a reflective meditation by a narrator, presumably of Cherokee descent, on Little River Canyon, a site within the Cherokee Nation's ancestral land before the forced removal known as the Trail of Tears. The narrator establishes a deep, innate connection to the land, having grown up with the names of the local rivers, which are "as native to me as my own." This profound historical link is contrasted with the casual vandalism of modern visitors, described as "young fools" carving initials and spray-painting names, whose impact is dismissed as thin as "a layer of stardust." The poem transitions to memorializing the trauma of the removal, noting how the mountain "holds their sorrow." The long, repetitive list of memories and cultural artifacts—language, stories, songs, and prayers—highlights the determined effort by those who survived the forced migration to ensure their heritage and collective memory endure.
+                <strong>Central Theme:</strong> The central theme is the enduring resilience and cultural survival of the Cherokee people in the face of forced displacement and trauma. The land itself is presented as a physical and emotional repository of their history and grief. The narrator finds "indigenous joy" in connecting with the river, underscoring the spiritual and ancestral link that persists, and showing that memory, language, and storytelling are the vital mechanisms by which the culture successfully resists erasure.
+                </p>
+            </div>
+
+            <div class="summary-box">
+                <h3>Passage C: The Music in You (Argumentative Essay Excerpt)</h3>
+                <p>This essay challenges the common misconception that musical expertise belongs only to professionals, asserting that music is a fundamental and widely acquired piece of human experience. The author argues that virtually everyone possesses a "deep musical knowledge," learned not through formal training but through a lifetime of "ambient" listening to music from various sources, starting in the womb. The evidence for this implicit knowledge is manifold: listeners feel a physical discomfort ("squirm") when a familiar scale is left incomplete (tonal expectation); people can accurately distinguish real music snippets from fake, rule-breaking ones even without knowing music theory; and music powerfully evokes autobiographical memories, often triggering intense emotional reactions like tears. This shared, intuitive understanding of music’s underlying structure, the essay concludes, is the foundation upon which the existence and power of music professionals rest.
+                <strong>Central Theme:</strong> The main idea is that musicality is an innate and universally acquired human trait, not the "special purview of professionals." Through constant, lifelong exposure to musical systems, the average person develops a profound, implicit understanding of musical structure (like tonality and contour). This understanding is as natural and essential as the ability to speak fluently without knowing how to diagram a sentence, proving that deep musical knowledge is a fundamental part of the human cognitive experience.
+                </p>
+            </div>
+        </div>
+        </div>
+
+    <div id="quiz" class="page">
+        <h1 id="quiz-title">ELA Reading Comprehension Test</h1>
+        <p>Welcome, <span id="quiz-username"></span>! Select the best answer for each question.</p>
+        
+        <form id="quiz-form">
+            <h2>Passage A: Of Time and Third Avenue</h2>
+            <div class="passage" id="passage-a-text">
+                Of Time and Third Avenue
+                The following excerpt from a short story takes place at Mr. Macy’s tavern in 1951.
+                What Macy hated about the man was the fact that he squeaked. Macy didn’t know if
+                it was the shoes, but he suspected the clothes. In the back room of his tavern, under
+                the poster that asked: WHO FEARS MENTION THE BATTLE OF THE BOYNE?
+                Macy inspected the stranger. He was tall, slender, and very dainty. Although he was young,
+                he was almost bald. There was fuzz on top of his head and over his eyebrows. Then he
+                reached into his jacket for a wallet, and Macy made up his mind. It was the clothes that
+                squeaked.
+                “MQ, Mr. Macy,” the stranger said in a staccato1
+                 voice. “Very good. For rental of this
+                back room included exclusive utility for one chronos— ”
+                “One whatos?” Macy asked nervously.
+                “Chronos. The incorrect word? Oh yes. Excuse me. One hour.”
+                “You’re a foreigner,” Macy said. “What’s your name? I bet it’s Russian.” …
+                “MQ. Boyne.” Mr. Boyne opened a wallet shaped like an accordion, ran his fingers
+                through various colored papers and coins, then withdrew a hundred-dollar bill. He jabbed
+                it at Macy and said: “Rental fee for one hour. As agreed. One hundred dollars. Take it and
+                go.”
+                Impelled by the thrust of Boyne’s eyes, Macy took the bill and staggered out to the bar.
+                Over his shoulder he quavered: “What’ll you drink?”
+                “Drink? Alcohol? Pfui!” Boyne answered.
+                He turned and darted to the telephone booth, reached under the pay phone and located
+                the lead-in wire. From a side pocket he withdrew a small glittering box and clipped it to
+                the wire. He tucked it out of sight, then lifted the receiver.
+                “Coordinates West 73-58-15,” he said rapidly. “North 40-45-20. Disband sigma. You’re
+                ghosting…” After a pause, he continued: “Stet. Stet! Transmission clear. I want a fix on
+                Knight. Oliver Wilson Knight. Probability to four significant figures. You have the
+                coordinates.… 99.9807? MQ. Stand, by.…”
+                Boyne poked his head out of the booth and peered toward the tavern door. He
+                waited with steely concentration until a young man and a pretty girl entered. Then he
+                ducked back to the phone. “Probability fulfilled. Oliver Wilson Knight in contact. MQ.
+                Luck my Para.” He hung up and was sitting under the poster as the couple wandered
+                toward the back room. …
+                The girl said: “We hate to intrude, but this is the only place in town where you can get
+                genuine Stone ginger beer.”
+                “Already aware of the fact, Miss Clinton.” To Macy he said: “Bring ginger beer and go.
+                1
+                staccato — abrupt
+                10
+                5
+                15
+                20
+                25
+                30
+                Regents Exam in ELA — Aug. ’23 [3] [OVER]
+                No other guests. These are all I’m expecting.”
+                Knight and the girl stared at Boyne in astonishment as they sat down slowly. Knight
+                placed a wrapped parcel of books on the table. The girl took a breath and said, “You know
+                me … Mr. …?”
+                “Boyne. As in Boyne, Battle of. Yes, of course. You are Miss Jane Clinton. This is
+                Mr. Oliver Wilson Knight. I rented [the] premises particularly to meet you this afternoon.” …
+                “You couldn’t know we were coming here,” Jane said. “We didn’t know ourselves …
+                until a few minutes ago.”
+                “Sorry to contradict, Miss Clinton,” Boyne smiled. “The probability of your arrival at
+                Longitude 73-58-15 Latitude 40-45-20 was 99.9807 per cent. No one can escape four
+                significant figures.” …
+                Jane tried to rise. “I … I think we’d b-better be go—”
+                Boyne waved her back, and she sat down like a child. To Knight he said: “This noon
+                you entered premises of J.D. Craig & Co., dealer in printed books. You purchased, through
+                transfer of money, four books. Three do not matter, but the fourth …” He tapped the
+                wrapped parcel emphatically. “That is the crux2
+                 of this encounter.” …
+                “One bound volume consisting of collected facts and statistics.”
+                “The almanac?” …
+                “You intended to purchase a 1950 almanac.”
+                “I bought the ’50 almanac.”
+                “You did not!” Boyne blazed. “You bought the almanac for 1990.”
+                “What?”
+                “The World Almanac for 1990,” Boyne said clearly, “is in this package. Do not ask how.
+                There was a carelessness that has already been disciplined. Now the error must be adjusted.
+                That is why I am here. It is why this meeting was arranged. You cognate?”3
+                Knight burst into laughter and reached for the parcel. Boyne leaned across the table
+                and grasped his wrist. “You must not open it, Mr. Knight.”
+                “All right.” Knight leaned back in his chair. He grinned at Jane and sipped ginger beer.
+                “What’s the payoff on the gag?”
+                “I must have the book, Mr. Knight. I would like to walk out of this tavern with the
+                almanac under my arm.” …
+                “If,” said Knight, “there was such a thing as a 1990 almanac, and if it was in that package,
+                wild horses couldn’t get it away from me.”
+                “Why, Mr. Knight?”
+                “Don’t be an idiot. A look into the future? Stock market reports … Horse races …
+                Politics. It’d be money from home. I’d be rich.” …
+                “Excuse me,” Boyne said keenly, “but you are only repeating the dreams of childhood.
+                You want wealth. Yes. But only won through endeavor … your own endeavor. There is no
+                joy in success as an unearned gift. There is nothing but guilt and unhappiness. You are
+                aware of this already.”
+                “I disagree,” Knight said.
+                “Do you? Then why do you work? Why not steal? Rob? Burgle? Cheat others of their
+                money to fill your own pockets?” …
+                “Then I’d just want to know if I would be successful.”
+                “Ah? Stet. You wish to thumb through the pages looking for your name. You want
+                reassurance. Why? Have you no confidence in yourself? You are a promising young
+                2
+                crux — point
+                3
+                cognate — understand
+                70
+                65
+                60
+                55
+                50
+                45
+                75
+                80
+                40
+                35
+                Regents Exam in ELA — Aug. ’23 [4]
+                attorney. Yes, I know that. It is part of my data. Has not Miss Clinton confidence in you?”
+                “Yes,” Jane said in a loud voice. “He doesn’t need reassurance from a book.” …
+                “Do you enjoy games won by cheating?”
+                “Not as a rule.”
+                “They are thisney, yes? Boring. They are tiresome. Pointless. Null-coordinated. You
+                wish you had won honestly.”
+                “I suppose so.”
+                “And you will suppose so after you have looked at this bound book. Through all
+                your pointless life you will wish you had played honestly the game of life. You will verdash
+                that look. You will regret. You will totally recall the pronouncement of our great
+                poet-philosopher Trynbyll who summed it up in one lightning, skazon line. ‘The Future is
+                Tekon,’ said Trynbyll. Mr. Knight, do not cheat. Let me implore you to give me the almanac.”
+                “Why don’t you take it away from me?”
+                “It must be a gift. We can rob you of nothing. We can give you nothing.”
+                “That’s a lie. You paid Macy to rent this back room.”
+                “Macy was paid, but I gave him nothing. He will think he was cheated, but you will see
+                to it that he is not. All will be adjusted without dislocation.” …
+                “What should we do? If everything he says is true we can refuse and live happily ever
+                after.”
+                “No,” Jane said in a choked voice. “There may be money and success in that book, but
+                there’s divorce and death, too. Give him the almanac.”
+                “Take it,” Knight said faintly. …
+                “My gratitude,” he said. “You have eased a precarious4
+                 situation. It is only fair you
+                should receive something in return. We are forbidden to transfer anything that might divert
+                existing phenomena streams, but at least I can give you one token of the future.”
+                He backed away, bowed curiously, and said: “My service to you both.” Then he turned
+                and started out of the tavern.
+                “Hey!” Knight called. “The token?”
+                “Mr. Macy has it,” Boyne answered and was gone. …
+                “But it doesn’t make sense.” Knight began to laugh again. “All that business about
+                paying Macy but not giving him anything. And I’m supposed to see that he isn’t cheated.
+                And the mystery token of the future …”
+                The tavern door burst open and Macy shot through the saloon into the back room.
+                “Where is he?” Macy shouted. “Where’s the thief? Boyne, he calls himself. More likely
+                his name is Dillinger.”5
+                 …
+                “He’s gone,” Knight said. “He left just before you got back.” …
+                “He paid me one hundred dollars to rent this back room,” Macy cried in anguish. “One
+                hundred dollars. I took the bill over to Bernie the pawnbroker, being cautious-like, and
+                he found out it’s a forgery. It’s a counterfeit.” …
+                Knight inspected it closely. Suddenly he turned pale and the laughter drained out of
+                his face. He reached into his inside pocket, withdrew a checkbook and began to write with
+                trembling fingers.
+                “What on earth are you doing?” Jane asked.
+                “Making sure that Macy isn’t cheated,” Knight said. “You’ll get your hundred dollars,
+                Mr. Macy.”
+                “Oliver! Are you insane? Throwing away a hundred dollars…” …
+                “Look at the bill,” Knight said in a shaky voice. “Look closely.”
+                4
+                precarious — hazardous
+                5
+                John Dillinger — an American gangster who robbed banks
+                90
+                85
+                100
+                95
+                105
+                110
+                115
+                120
+                125
+                Regents Exam in ELA — Aug. ’23 [5] [OVER]
+                It was beautifully engraved and genuine in appearance. Benjamin Franklin’s benign6
+                features gazed up at them mildly and authentically; but in the lower right-hand corner was
+                printed: Series 1980 D. And underneath that was signed: Oliver Wilson Knight, Secretary
+                of the Treasury.
+                —Alfred Bester
+                 excerpted and adapted from “Of Time and Third Avenue”
+                Virtual Unrealities, 1997
+                Vintage Books
+                6
+                benign — kind
+                130
+                Regents Exam in ELA — Aug. ’23 [6]
+            </div>
+
+            <div class="question-container" id="q1">
+                <p>1. Lines 8 through 16 create a mood of</p>
+                <div class="options">
+                    <input type="radio" id="q1-opt1" name="q1" value="1">
+                    <label for="q1-opt1">(1) tension</label>
+                    <input type="radio" id="q1-opt2" name="q1" value="2">
+                    <label for="q1-opt2">(2) mystery</label>
+                    <input type="radio" id="q1-opt3" name="q1" value="3">
+                    <label for="q1-opt3">(3) fear</label>
+                    <input type="radio" id="q1-opt4" name="q1" value="4">
+                    <label for="q1-opt4">(4) melancholy</label>
+                </div>
+                <button class="hint-button" type="button" onclick="showHint('q1')">Hint</button>
+                <div class="hint-text" id="q1-hint">Focus on the description of the stranger: tall, slender, dainty, almost bald, fuzz, squeaking. Does this description make the scene fearful or simply peculiar and unexplained?</div>
+            </div>
+
+            <div class="question-container" id="q2">
+                <p>2. As used in line 17, the word “Impelled” most likely means</p>
+                <div class="options">
+                    <input type="radio" id="q2-opt1" name="q2" value="1">
+                    <label for="q2-opt1">(1) embarrassed</label>
+                    <input type="radio" id="q2-opt2" name="q2" value="2">
+                    <label for="q2-opt2">(2) reassured</label>
+                    <input type="radio" id="q2-opt3" name="q2" value="3">
+                    <label for="q2-opt3">(3) forced</label>
+                    <input type="radio" id="q2-opt4" name="q2" value="4">
+                    <label for="q2-opt4">(4) distracted</label>
+                </div>
+                <button class="hint-button" type="button" onclick="showHint('q2')">Hint</button>
+                <div class="hint-text" id="q2-hint">The text says Macy "staggered out to the bar" after being "Impelled by the thrust of Boyne’s eyes." This suggests a powerful, unavoidable influence or push. Which option means driven or compelled?</div>
+            </div>
+
+            <div class="question-container" id="q3">
+                <p>3. The statement “Probability fulfilled” (line 29) reveals that Boyne</p>
+                <div class="options">
+                    <input type="radio" id="q3-opt1" name="q3" value="1">
+                    <label for="q3-opt1">(1) was certain Knight understood the importance of the meeting</label>
+                    <input type="radio" id="q3-opt2" name="q3" value="2">
+                    <label for="q3-opt2">(2) was hoping Knight would arrive at the arranged time</label>
+                    <input type="radio" id="q3-opt3" name="q3" value="3">
+                    <label for="q3-opt3">(3) knew he was likely to meet Knight at this location</label>
+                    <input type="radio" id="q3-opt4" name="q3" value="4">
+                    <label for="q3-opt4">(4) knew he could convince Knight to bring Jane</label>
+                </div>
+                <button class="hint-button" type="button" onclick="showHint('q3')">Hint</button>
+                <div class="hint-text" id="q3-hint">Review lines 23-28. Boyne was calculating the "Probability to four significant figures" and waited until the couple entered before declaring the probability "fulfilled." This directly relates to his prediction of their arrival location.</div>
+            </div>
+
+            <div class="question-container" id="q4">
+                <p>4. Based on Boyne’s actions in lines 23 through 29, lines 41 through 45 confirm that Boyne</p>
+                <div class="options">
+                    <input type="radio" id="q4-opt1" name="q4" value="1">
+                    <label for="q4-opt1">(1) is able to manipulate people’s actions</label>
+                    <input type="radio" id="q4-opt2" name="q4" value="2">
+                    <label for="q4-opt2">(2) is able to change people’s goals</label>
+                    <input type="radio" id="q4-opt3" name="q4" value="3">
+                    <label for="q4-opt3">(3) has experience as a detective</label>
+                    <input type="radio" id="q4-opt4" name="q4" value="4">
+                    <label for="q4-opt4">(4) has knowledge of future events</label>
+                </div>
+                <button class="hint-button" type="button" onclick="showHint('q4')">Hint</button>
+                <div class="hint-text" id="q4-hint">Lines 23-29 show him calculating where they *will* be. Lines 41-45 explain his high probability percentage and his statement that "No one can escape four significant figures." This focus on calculation and certainty, despite Jane's doubt, points to one core, non-human ability.</div>
+            </div>
+
+            <div class="question-container" id="q5">
+                <p>5. The interaction in lines 39 through 46 indicates</p>
+                <div class="options">
+                    <input type="radio" id="q5-opt1" name="q5" value="1">
+                    <label for="q5-opt1">(1) Jane’s apprehensive feelings</label>
+                    <input type="radio" id="q5-opt2" name="q5" value="2">
+                    <label for="q5-opt2">(2) Knight’s dismissive attitude</label>
+                    <input type="radio" id="q5-opt3" name="q5" value="3">
+                    <label for="q5-opt3">(3) Boyne’s delusional thinking</label>
+                    <input type="radio" id="q5-opt4" name="q5" value="4">
+                    <label for="q5-opt4">(4) Boyne’s excessive demands</label>
+                </div>
+                <button class="hint-button" type="button" onclick="showHint('q5')">Hint</button>
+                <div class="hint-text" id="q5-hint">Jane is the one asking, "You couldn’t know we were coming here," and then tries to rise, saying "I think we’d b-better be go—." These actions and her stuttering suggest discomfort or unease.</div>
+            </div>
+
+            <div class="question-container" id="q6">
+                <p>6. The “carelessness that has already been disciplined” (line 58) refers to the</p>
+                <div class="options">
+                    <input type="radio" id="q6-opt1" name="q6" value="1">
+                    <label for="q6-opt1">(1) sale of an almanac that reveals future information</label>
+                    <input type="radio" id="q6-opt2" name="q6" value="2">
+                    <label for="q6-opt2">(2) possession of an almanac that ensures future success</label>
+                    <input type="radio" id="q6-opt3" name="q6" value="3">
+                    <label for="q6-opt3">(3) misleading statistics presented in the almanac</label>
+                    <input type="radio" id="q6-opt4" name="q6" value="4">
+                    <label for="q6-opt4">(4) incorrect title on the cover of the almanac</label>
+                </div>
+                <button class="hint-button" type="button" onclick="showHint('q6')">Hint</button>
+                <div class="hint-text" id="q6-hint">Boyne says, "You bought the almanac for 1990... Now the error must be adjusted." The error (the carelessness) was letting the 1990 almanac get into circulation. What is special about a 1990 almanac being sold in 1951?</div>
+            </div>
+
+            <div class="question-container" id="q7">
+                <p>7. Lines 83 through 89 suggest that a meaningful life requires</p>
+                <div class="options">
+                    <input type="radio" id="q7-opt1" name="q7" value="1">
+                    <label for="q7-opt1">(1) luck</label>
+                    <input type="radio" id="q7-opt2" name="q7" value="2">
+                    <label for="q7-opt2">(2) integrity</label>
+                    <input type="radio" id="q7-opt3" name="q7" value="3">
+                    <label for="q7-opt3">(3) foresight</label>
+                    <input type="radio" id="q7-opt4" name="q7" value="4">
+                    <label for="q7-opt4">(4) cooperation</label>
+                </div>
+                <button class="hint-button" type="button" onclick="showHint('q7')">Hint</button>
+                <div class="hint-text" id="q7-hint">Boyne asks, "Do you enjoy games won by cheating?" and states that cheating makes things "Boring. They are tiresome. Pointless... You wish you had won honestly." The focus is entirely on playing the game of life by one's own honest efforts.</div>
+            </div>
+
+            <div class="question-container" id="q8">
+                <p>8. The statement “All will be adjusted without dislocation” (line 97) indicates that by returning the almanac</p>
+                <div class="options">
+                    <input type="radio" id="q8-opt1" name="q8" value="1">
+                    <label for="q8-opt1">(1) the future will proceed without change</label>
+                    <input type="radio" id="q8-opt2" name="q8" value="2">
+                    <label for="q8-opt2">(2) Knight’s actions will not be punished</label>
+                    <input type="radio" id="q8-opt3" name="q8" value="3">
+                    <label for="q8-opt3">(3) Macy’s agreement will not be honored</label>
+                    <input type="radio" id="q8-opt4" name="q8" value="4">
+                    <label for="q8-opt4">(4) the past will be accepted without regret</label>
+                </div>
+                <button class="hint-button" type="button" onclick="showHint('q8')">Hint</button>
+                <div class="hint-text" id="q8-hint">Boyne is trying to fix the "error" of a future almanac being in the present (lines 58-59). If this error is fixed, the timeline—the "existing phenomena streams"—can continue as it should, without being disrupted by foreknowledge.</div>
+            </div>
+
+            <div class="question-container" id="q9">
+                <p>9. The description in lines 120 through 122 communicates that Knight</p>
+                <div class="options">
+                    <input type="radio" id="q9-opt1" name="q9" value="1">
+                    <label for="q9-opt1">(1) recognizes that Boyne’s claims were true</label>
+                    <input type="radio" id="q9-opt2" name="q9" value="2">
+                    <label for="q9-opt2">(2) feels deceived by the actions of Boyne</label>
+                    <input type="radio" id="q9-opt3" name="q9" value="3">
+                    <label for="q9-opt3">(3) has regrets that he did not keep the almanac</label>
+                    <input type="radio" id="q9-opt4" name="q9" value="4">
+                    <label for="q9-opt4">(4) is relieved that he did not read the almanac</label>
+                </div>
+                <button class="hint-button" type="button" onclick="showHint('q9')">Hint</button>
+                <div class="hint-text" id="q9-hint">Knight sees the counterfeit bill and suddenly "turned pale and the laughter drained out of his face." His change from laughter to pallor shows a sudden, shocking realization, connecting the strange bill to Boyne's other bizarre claims about the almanac and the future.</div>
+            </div>
+
+            <div class="question-container" id="q10">
+                <p>10. The “beautifully engraved” bill (line 128) symbolizes Knight’s</p>
+                <div class="options">
+                    <input type="radio" id="q10-opt1" name="q10" value="1">
+                    <label for="q10-opt1">(1) future marriage</label>
+                    <input type="radio" id="q10-opt2" name="q10" value="2">
+                    <label for="q10-opt2">(2) admirable character</label>
+                    <input type="radio" id="q10-opt3" name="q10" value="3">
+                    <label for="q10-opt3">(3) trusting nature</label>
+                    <input type="radio" id="q10-opt4" name="q10" value="4">
+                    <label for="q10-opt4">(4) successful career</label>
+                </div>
+                <button class="hint-button" type="button" onclick="showHint('q10')">Hint</button>
+                <div class="hint-text" id="q10-hint">The bill is signed by "Oliver Wilson Knight, Secretary of the Treasury" (lines 129-130). This token from the future directly relates to a specific area of his life: his professional success and future standing.</div>
+            </div>
+            
+            <h2>Passage B: Native Memory</h2>
+            <div class="passage" id="passage-b-text">
+                Native Memory
+                The following poem is the poet’s reflection upon Little River Canyon, part of the
+                Cherokee Nation homeland prior to their forced removal and relocation west of the
+                Mississippi in the early 19th century.
+                River was my first word
+                after mama.
+                I grew up with the names of rivers
+                on my tongue: the Coosa,
+                the Tallapoosa, the Black Warrior;
+                the sound of their names
+                as native to me as my own.
+                I walked barefoot along the brow of Lookout Mountain
+                with my father, where the Little River
+                carves its name through the canyons
+                of sandstone and shale
+                above Shinbone Valley;
+                where the Cherokee
+                stood on these same stones
+                and cast their voices into the canyon below.
+                You are here, a red arrow
+                on the atlas tells me
+                at the edge of the bluff
+                where young fools have carved their initials
+                into giant oaks
+                and spray painted their names and dates
+                on the canyon rocks,
+                where human history is no more
+                than a layer of stardust, thin
+                as the fingernail of god.
+                What the canyon holds in its hands:
+                an old language spoken into the pines
+                and carried downstream
+                on wind and time, vanishing
+                like footprints in ash.
+                The mountain holds their sorrow
+                in the marrow of its bones.
+                The body remembers
+                the scars of massacres,
+                how the hawk ached to see
+                family after family
+                10
+                5
+                15
+                20
+                25
+                30
+                35
+                Regents Exam in ELA — Aug. ’23 [7] [OVER]
+                40
+                45
+                50
+                dragged by the roots
+                from the land of their fathers.
+                Someone survived to remember
+                beyond the weight of wagons and their thousands
+                of feet cutting a deep trail of grief.
+                Someone survived to tell the story of this
+                sorrow and where they left their homes
+                and how the trees wept to see them go
+                and where they crossed the river
+                and where they whispered a prayer into their grandmother’s eyes
+                before she died
+                and where it was along the road they buried her
+                and where the oak stood whose roots
+                grew around her bones
+                and where it was that the wild persimmons grow
+                and what it was she last said to her children
+                and which child was to keep her memory alive
+                and which child was to keep the language alive
+                and weave the stories of this journey into song
+                and when were the seasons of singing
+                and what were the stories that go with the seasons
+                that tell how to work and when to pray
+                that tell when to dance and who made the day.
+                You are here
+                where bloodlines and rivers
+                are woven together.
+                I followed the river until I forgot my name
+                and came here to the mouth of the canyon
+                to swim in the rain and remember
+                this, the most indigenous joy I know:
+                to wade into the river naked
+                among the moss and stones,
+                to drink water from my hands
+                and be alive in the river, the river saying,
+                You are here,...
+            </div>
+            
+            <div class="question-container" id="q11">
+                <p>11. As used in line 8, the word “native” most nearly means</p>
+                <div class="options">
+                    <input type="radio" id="q11-opt1" name="q11" value="1">
+                    <label for="q11-opt1">(1) dull</label>
+                    <input type="radio" id="q11-opt2" name="q11" value="2">
+                    <label for="q11-opt2">(2) simple</label>
+                    <input type="radio" id="q11-opt3" name="q11" value="3">
+                    <label for="q11-opt3">(3) unusual</label>
+                    <input type="radio" id="q11-opt4" name="q11" value="4">
+                    <label for="q11-opt4">(4) familiar</label>
+                </div>
+                <button class="hint-button" type="button" onclick="showHint('q11')">Hint</button>
+                <div class="hint-text" id="q11-hint">The word "native" here refers to the names of the rivers being as inherent and belonging to you, or deeply familiar. Which option means belonging to one naturally?</div>
+            </div>
+
+            <div class="question-container" id="q12">
+                <p>12. Lines 16 through 22 convey the narrator’s perception of the visitors’</p>
+                <div class="options">
+                    <input type="radio" id="q12-opt1" name="q12" value="1">
+                    <label for="q12-opt1">(1) ignorance</label>
+                    <input type="radio" id="q12-opt2" name="q12" value="2">
+                    <label for="q12-opt2">(2) anger</label>
+                    <input type="radio" id="q12-opt3" name="q12" value="3">
+                    <label for="q12-opt3">(3) respect</label>
+                    <input type="radio" id="q12-opt4" name="q12" value="4">
+                    <label for="q12-opt4">(4) curiosity</label>
+                </div>
+                <button class="hint-button" type="button" onclick="showHint('q12')">Hint</button>
+                <div class="hint-text" id="q12-hint">The visitors are described as 'young fools' who vandalize the ancient, sacred canyon rocks by carving and spray painting. This desecration shows a profound lack of knowledge or appreciation for the place's history and significance.</div>
+            </div>
+
+            <div class="question-container" id="q13">
+                <p>13. The structure of lines 39 through 59 best serves to highlight the</p>
+                <div class="options">
+                    <input type="radio" id="q13-opt1" name="q13" value="1">
+                    <label for="q13-opt1">(1) powerlessness of the Cherokee people with outside influence</label>
+                    <input type="radio" id="q13-opt2" name="q13" value="2">
+                    <label for="q13-opt2">(2) pessimism of the Cherokee people in times of stress</label>
+                    <input type="radio" id="q13-opt3" name="q13" value="3">
+                    <label for="q13-opt3">(3) resilience of the Cherokee culture regardless of their relocation</label>
+                    <input type="radio" id="q13-opt4" name="q13" value="4">
+                    <label for="q13-opt4">(4) adaptation of the Cherokee traditions because of change</label>
+                </div>
+                <button class="hint-button" type="button" onclick="showHint('q13')">Hint</button>
+                <div class="hint-text" id="q13-hint">This long list, beginning with "Someone survived to remember," details how memory, language, stories, and songs were intentionally passed down through generations despite the trauma. This shows the culture's ability to spring back and endure.</div>
+            </div>
+
+            <div class="question-container" id="q14">
+                <p>14. The phrase “You are here” (lines 16, 60, and 71) emphasizes the narrator’s</p>
+                <div class="options">
+                    <input type="radio" id="q14-opt1" name="q14" value="1">
+                    <label for="q14-opt1">(1) amazement at the beauty of the landscape</label>
+                    <input type="radio" id="q14-opt2" name="q14" value="2">
+                    <label for="q14-opt2">(2) personal connection to a historical place</label>
+                    <input type="radio" id="q14-opt3" name="q14" value="3">
+                    <label for="q14-opt3">(3) spiritual belief in a particular god</label>
+                    <input type="radio" id="q14-opt4" name="q14" value="4">
+                    <label for="q14-opt4">(4) desire to relocate to the region</label>
+                </div>
+                <button class="hint-button" type="button" onclick="showHint('q14')">Hint</button>
+                <div class="hint-text" id="q14-hint">The phrase anchors the narrator (and the reader) to the specific geographical spot. It connects the narrator to the historical Cherokee presence (line 16), the personal experience of remembrance (line 60), and the river's timeless presence.</div>
+            </div>
+
+            <h2>Passage C: The Music in You</h2>
+            <div class="passage" id="passage-c-text">
+                The following excerpt from an essay discusses how all people possess musical expertise.
+                Music is a fundamental piece of human experience. It shapes our lives in ways that few
+                other art forms can match. The average person listens to four hours of music every day.
+                Some of this exposure is intentional — a playlist crafted for the drive to work, a favourite
+                album played on the stereo. But much of it is ambient, experienced through the open
+                window of a passing car, or a grocery store’s loudspeaker, or an iPod left on a park
+                bench. Our musical knowledge is learned, the product of long experience; maybe not
+                years spent over an instrument, but a lifetime spent absorbing music from the open
+                window of every passing car.
+                We begin to learn a musical system in the womb, and we continue learning as we
+                go. Consider the average person’s intuitive understanding of tonality: if you play the first
+                seven notes of a major scale (C, D, E, F, G, A, B) but withhold the final note, listeners start
+                to squirm. They feel the need for the final note, the C, to resolve the sequence. This is a
+                sense of closure—a feeling that the melody is incomplete—and it stems not from
+                musical training but from a lifetime of listening to music that observes the rules of tonality.
+                The power of this implicit knowledge is immense. A 2009 study found that listeners
+                who had been exposed to both Indian classical and Western classical music acquired a kind
+                of bi-musicality, an ability to detect subtle structural patterns in both systems that listeners
+                who were only familiar with one system could not. Musical knowledge is specific. If you’re
+                accustomed to Western music, your ear is tuned for certain patterns; if you’re steeped in
+                Indian music, your ear is tuned to others.
+                Music can also absorb elements of autobiographical memory. One moment, you’re in
+                the grocery store, thinking about milk; the next, the store’s piped-in music catches your ear.
+                It’s the song that was playing when you broke up with your college sweetheart, and suddenly
+                you’re standing by the dairy aisle, bursting into tears. These memories are not stored as
+                words, but as emotions connected directly to the music’s rhythm, contour, and timbral
+                5
+                10
+                15
+                20
+                25
+                30
+                35
+                40
+                45
+                Regents Exam in ELA — Aug. ’23 [10]
+                qualities. The same phenomenon occurs with musical snippets. When asked to distinguish
+                between real and fake five-note snippets of music (some were familiar, some were altered),
+                listeners were able to identify the fake ones with high accuracy, even when they could not
+                articulate the specific rule that was broken. They just knew it sounded wrong.
+                When you consider the ubiquity of music — that between intentional listening
+                and open windows and kitchen radios was put together, the average person listens to several
+                hours of music every day. Even when it isn’t playing, music continues in our minds — more
+                than 90 per cent of us report being gripped by a stubborn earworm at least once a week.
+                People list their musical tastes on dating websites, using them as a proxy for their values
+                and social affiliations. They travel amazing distances to hear their favourite band. The
+                majority of listeners have experienced chills in response to music: actual physical symptoms.
+                And if you add some soaring strings to an otherwise ordinary scene in a film, it might bring
+                even the hardiest of us to tears.
+                So, the next time you’re tempted to claim you don’t know anything about music, pause
+                to consider the substantial expertise you’ve acquired simply through a lifetime of exposure.
+                Think about the many ways this knowledge manifests itself: in your ability to pick out a
+                playlist, or get pumped up by a favourite gym song, or clap along at a performance. Just
+                as you can hold your own in a conversation even if you don’t know how to diagram a
+                sentence, you have an implicit understanding of music even if you don’t know a submediant
+                from a subdominant. …
+                When we acknowledge how, just by living and listening, we have all acquired deep
+                musical knowledge, we must also recognise that music is not the special purview of
+                professionals. Rather, music professionals owe their existence to the fact that we, too, are
+                musical. Without that profound shared understanding, music would have no power to move
+                us.
+                —Elizabeth Hellmuth Margulis
+                 excerpted and adapted from “The Music in You”
+                aeon.co, January 8, 2015
+                5
+                timbral — tone quality
+50
+55
+60
+65
+70
+75
+Regents Exam in ELA — Aug. ’23 [11] [OVER]
+            </div>
+
+            <div class="question-container" id="q15">
+                <p>15. According to lines 9 through 11, most non-musicians view their musical ability as</p>
+                <div class="options">
+                    <input type="radio" id="q15-opt1" name="q15" value="1">
+                    <label for="q15-opt1">(1) limited</label>
+                    <input type="radio" id="q15-opt2" name="q15" value="2">
+                    <label for="q15-opt2">(2) comical</label>
+                    <input type="radio" id="q15-opt3" name="q15" value="3">
+                    <label for="q15-opt3">(3) admirable</label>
+                    <input type="radio" id="q15-opt4" name="q15" value="4">
+                    <label for="q15-opt4">(4) average</label>
+                </div>
+                <button class="hint-button" type="button" onclick="showHint('q15')">Hint</button>
+                <div class="hint-text" id="q15-hint">The typical responses are: "I can't carry a tune to save my life" or "I don't have a musical bone in my body." These statements suggest a belief that their musical capability is very low or inadequate.</div>
+            </div>
+
+            <div class="question-container" id="q16">
+                <p>16. Lines 17 through 24 support a central idea by emphasizing the</p>
+                <div class="options">
+                    <input type="radio" id="q16-opt1" name="q16" value="1">
+                    <label for="q16-opt1">(1) differences between virtuoso musical performers and ordinary people</label>
+                    <input type="radio" id="q16-opt2" name="q16" value="2">
+                    <label for="q16-opt2">(2) similarity of musical preferences between different cultures of people</label>
+                    <input type="radio" id="q16-opt3" name="q16" value="3">
+                    <label for="q16-opt3">(3) necessity of training for people to become musical experts</label>
+                    <input type="radio" id="q16-opt4" name="q16" value="4">
+                    <label for="q16-opt4">(4) way that people naturally learn about music through experience</label>
+                </div>
+                <button class="hint-button" type="button" onclick="showHint('q16')">Hint</button>
+                <div class="hint-text" id="q16-hint">The passage explicitly states that "Our musical knowledge is learned, the product of long experience; maybe not years spent over an instrument, but a lifetime spent absorbing music from the open window of every passing car." This supports the idea of learning through exposure.</div>
+            </div>
+
+            <div class="question-container" id="q17">
+                <p>17. Lines 25 through 29 demonstrate that the average person, with basic musical knowledge,</p>
+                <div class="options">
+                    <input type="radio" id="q17-opt1" name="q17" value="1">
+                    <label for="q17-opt1">(1) will be amused by an alteration of a familiar scale</label>
+                    <input type="radio" id="q17-opt2" name="q17" value="2">
+                    <label for="q17-opt2">(2) will find discomfort in an incomplete familiar scale</label>
+                    <input type="radio" id="q17-opt3" name="q17" value="3">
+                    <label for="q17-opt3">(3) can adapt incomplete scales to make original music</label>
+                    <input type="radio" id="q17-opt4" name="q17" value="4">
+                    <label for="q17-opt4">(4) can recognize the scale patterns of other cultures</label>
+                </div>
+                <button class="hint-button" type="button" onclick="showHint('q17')">Hint</button>
+                <div class="hint-text" id="q17-hint">The text states that withholding the final 'Do' in a familiar scale makes the listener 'start to squirm' and feel the need for the final note to 'resolve.' This physical and psychological discomfort is a reaction to the incompleteness of the familiar sound pattern.</div>
+            </div>
+
+            <div class="question-container" id="q18">
+                <p>18. Acquiring a “kind of bi-musicality” (lines 34 and 35) is the result of</p>
+                <div class="options">
+                    <input type="radio" id="q18-opt1" name="q18" value="1">
+                    <label for="q18-opt1">(1) studying two different instruments</label>
+                    <input type="radio" id="q18-opt2" name="q18" value="2">
+                    <label for="q18-opt2">(2) experiencing two different musical systems</label>
+                    <input type="radio" id="q18-opt3" name="q18" value="3">
+                    <label for="q18-opt3">(3) listening to a mixture of classical and contemporary music</label>
+                    <input type="radio" id="q18-opt4" name="q18" value="4">
+                    <label for="q18-opt4">(4) participating in classical musical performances</label>
+                </div>
+                <button class="hint-button" type="button" onclick="showHint('q18')">Hint</button>
+                <div class="hint-text" id="q18-hint">The research mentioned in lines 32-34 studied people who listened to "both Indian classical and Western classical music." This involves being exposed to or having experience with two different musical systems.</div>
+            </div>
+
+            <div class="question-container" id="q19">
+                <p>19. Lines 43 through 46 convey the idea that music can affect a person by</p>
+                <div class="options">
+                    <input type="radio" id="q19-opt1" name="q19" value="1">
+                    <label for="q19-opt1">(1) eliminating unpleasant memories</label>
+                    <input type="radio" id="q19-opt2" name="q19" value="2">
+                    <label for="q19-opt2">(2) evoking past emotions</label>
+                    <input type="radio" id="q19-opt3" name="q19" value="3">
+                    <label for="q19-opt3">(3) maintaining stable moods</label>
+                    <input type="radio" id="q19-opt4" name="q19" value="4">
+                    <label for="q19-opt4">(4) modifying negative attitudes</label>
+                </div>
+                <button class="hint-button" type="button" onclick="showHint('q19')">Hint</button>
+                <div class="hint-text" id="q19-hint">The example used is bursting into tears in a grocery store when hearing a song associated with a breakup. Tears are an outward sign of strong emotion, and the song is clearly bringing back the feelings linked to that past event.</div>
+            </div>
+
+            <div class="question-container" id="q20">
+                <p>20. The phrase “gripped by a stubborn earworm” (line 63) most likely refers to music</p>
+                <div class="options">
+                    <input type="radio" id="q20-opt1" name="q20" value="1">
+                    <label for="q20-opt1">(1) overplayed on the radio</label>
+                    <input type="radio" id="q20-opt2" name="q20" value="2">
+                    <label for="q20-opt2">(2) trending on social media</label>
+                    <input type="radio" id="q20-opt3" name="q20" value="3">
+                    <label for="q20-opt3">(3) connected to one’s past</label>
+                    <input type="radio" id="q20-opt4" name="q20" value="4">
+                    <label for="q20-opt4">(4) repeating in one’s head</label>
+                </div>
+                <button class="hint-button" type="button" onclick="showHint('q20')">Hint</button>
+                <div class="hint-text" id="q20-hint">The text states that even when music 'isn’t playing, music continues in our minds.' An 'earworm' is a common term for a song or tune that is obsessively stuck and repeating in one’s head.</div>
+            </div>
+
+            <div class="question-container" id="q21">
+                <p>21. The idea presented in lines 69 and 70 is best reflected by which phrase?</p>
+                <div class="options">
+                    <input type="radio" id="q21-opt1" name="q21" value="1">
+                    <label for="q21-opt1">(1) “But when we think about musical expertise, we tend to imagine professionals” (lines 13 and 14)</label>
+                    <input type="radio" id="q21-opt2" name="q21" value="2">
+                    <label for="q21-opt2">(2) “there is a special connection between music and memory” (lines 38 and 39)</label>
+                    <input type="radio" id="q21-opt3" name="q21" value="3">
+                    <label for="q21-opt3">(3) “Music can also absorb elements of autobiographical memory” (line 43)</label>
+                    <input type="radio" id="q21-opt4" name="q21" value="4">
+                    <label for="q21-opt4">(4) “just by living and listening, we have all acquired deep musical knowledge” (lines 76 and 77)</label>
+                </div>
+                <button class="hint-button" type="button" onclick="showHint('q21')">Hint</button>
+                <div class="hint-text" id="q21-hint">Lines 69-70 state that music professionals "owe their existence" to the fact that ordinary people are musical. This supports the central thesis that 'just by living and listening, we have all acquired deep musical knowledge' (line 76-77), which is the foundation for the professionals' work.</div>
+            </div>
+
+            <div class="question-container" id="q22">
+                <p>22. The comparison in lines 72 through 75 highlights the notion that musicality</p>
+                <div class="options">
+                    <input type="radio" id="q22-opt1" name="q22" value="1">
+                    <label for="q22-opt1">(1) depends upon language skills</label>
+                    <input type="radio" id="q22-opt2" name="q22" value="2">
+                    <label for="q22-opt2">(2) requires knowing the structure</label>
+                    <input type="radio" id="q22-opt3" name="q22" value="3">
+                    <label for="q22-opt3">(3) is as natural as speech</label>
+                    <input type="radio" id="q22-opt4" name="q22" value="4">
+                    <label for="q22-opt4">(4) is based on interaction with others</label>
+                </div>
+                <button class="hint-button" type="button" onclick="showHint('q22')">Hint</button>
+                <div class="hint-text" id="q22-hint">The comparison is: knowing music without knowing music theory terms (submediant/subdominant) is like being able to hold a conversation without knowing how to diagram a sentence. The ability to speak and communicate fluently without formal training is a universal, natural human skill.</div>
+            </div>
+
+            <div class="question-container" id="q23">
+                <p>23. As used in line 77, the phrase “the special purview” most nearly means</p>
+                <div class="options">
+                    <input type="radio" id="q23-opt1" name="q23" value="1">
+                    <label for="q23-opt1">(1) easily composed by</label>
+                    <input type="radio" id="q23-opt2" name="q23" value="2">
+                    <label for="q23-opt2">(2) readily recalled by</label>
+                    <input type="radio" id="q23-opt3" name="q23" value="3">
+                    <label for="q23-opt3">(3) only valued by</label>
+                    <input type="radio" id="q23-opt4" name="q23" value="4">
+                    <label for="q23-opt4">(4) only comprehended by</label>
+                </div>
+                <button class="hint-button" type="button" onclick="showHint('q23')">Hint</button>
+                <div class="hint-text" id="q23-hint">The full sentence states that music is *not* the 'special purview of professionals.' Purview means the extent of someone's control, knowledge, or understanding. In this context, it means music is not something *only* understood or claimed by experts.</div>
+            </div>
+
+            <div class="question-container" id="q24">
+                <p>24. The author advances the argument through use of</p>
+                <div class="options">
+                    <input type="radio" id="q24-opt1" name="q24" value="1">
+                    <label for="q24-opt1">(1) questions</label>
+                    <input type="radio" id="q24-opt2" name="q24" value="2">
+                    <label for="q24-opt2">(2) examples</label>
+                    <input type="radio" id="q24-opt3" name="q24" value="3">
+                    <label for="q24-opt3">(3) statistics</label>
+                    <input type="radio" id="q24-opt4" name="q24" value="4">
+                    <label for="q24-opt4">(4) imagery</label>
+                </div>
+                <button class="hint-button" type="button" onclick="showHint('q24')">Hint</button>
+                <div class="hint-text" id="q24-hint">The author relies heavily on specific instances to prove the point: the shoe/computer, the scale demonstration, the bimusicality research, the memory/tear example, and the snippet research. These are all concrete illustrations used to support the claim.</div>
+            </div>
+
+            <button type="submit" style="background-color: #10b981; color: white; border-color: #10b981; margin-top: 20px;">Submit Answers</button>
+        </form>
+    </div>
+
+    <div id="results" class="page">
+        <h1>Quiz Results</h1>
+        <div class="score-display">
+            <h2>Your Performance</h2>
+            <p id="result-text"></p>
+            <p>Score: <span id="score"></span>/24</p>
+        </div>
+        <h2>Detailed Review & Strategy</h2>
+        <p>Below you will find the correct answer, detailed analysis, and key strategies for every question you answered incorrectly.</p>
+        <div id="incorrect-answers-list"> </div>
+        <button onclick="navigate('home')" style="background-color: #f97316; color: white; border-color: #f97316; margin-top: 20px;">Return to Home</button>
+    </div>
+
+    <script>
+        // --- Navigation and State Management ---
+        const state = {
+            username: "",
+            answers: {},
+            correctAnswers: {
+                q1: '2', q2: '3', q3: '3', q4: '4', q5: '1', q6: '1', q7: '2', q8: '1', q9: '1', q10: '4',
+                q11: '4', q12: '1', q13: '3', q14: '2', q15: '1', q16: '4', q17: '2', q18: '2', q19: '2', q20: '4',
+                q21: '4', q22: '3', q23: '4', q24: '2'
+            },
+            questionDetails: {
+                q1: { text: "Lines 8 through 16 create a mood of", correct: '2', analysis: "The detailed, peculiar description of the stranger (squeaky clothes, fuzz, dainty) combined with his foreign language creates a feeling of strangeness and the unexplained, which is best captured by 'mystery.'", choices: ["tension", "mystery", "fear", "melancholy"] }, 
+                q2: { text: "As used in line 17, the word “Impelled” most likely means", correct: '3', analysis: "Macy is described as being 'Impelled by the thrust of Boyne’s eyes' and subsequently 'staggered out to the bar.' This suggests he was forcefully driven or compelled by Boyne's dominating gaze.", choices: ["embarrassed", "reassured", "forced", "distracted"] }, 
+                q3: { text: "The statement “Probability fulfilled” (line 29) reveals that Boyne", correct: '3', analysis: "Boyne calculated the coordinates of Knight's location and waited for the 99.9807% probability of their arrival to be confirmed before declaring the probability 'fulfilled.' This means he knew they were highly likely to arrive at that specific location.", choices: ["was certain Knight understood the importance of the meeting", "was hoping Knight would arrive at the arranged time", "knew he was likely to meet Knight at this location", "knew he could convince Knight to bring Jane"] }, 
+                q4: { text: "Based on Boyne’s actions in lines 23 through 29, lines 41 through 45 confirm that Boyne", correct: '4', analysis: "Boyne's calculation of the couple's arrival to four significant figures ('99.9807 per cent') and his statement that 'No one can escape four significant figures' demonstrates a definitive certainty about a future event, confirming he has knowledge of the future.", choices: ["is able to manipulate people’s actions", "is able to change people’s goals", "has experience as a detective", "has knowledge of future events"] }, 
+                q5: { text: "The interaction in lines 39 through 46 indicates", correct: '1', analysis: "Jane says, 'We didn’t know ourselves … until a few minutes ago,' and then tries to rise and leave, saying, 'I … I think we’d b-better be go—.' Her stuttering and attempt to leave suggest a feeling of nervousness or fear.", choices: ["Jane’s apprehensive feelings", "Knight’s dismissive attitude", "Boyne’s delusional thinking", "Boyne’s excessive demands"] }, 
+                q6: { text: "The “carelessness that has already been disciplined” (line 58) refers to the", correct: '1', analysis: "Boyne states, 'You bought the almanac for 1990... Now the error must be adjusted.' The 'error' or carelessness was allowing the 1990 almanac, which contains future information, to be sold in 1951.", choices: ["sale of an almanac that reveals future information", "possession of an almanac that ensures future success", "misleading statistics presented in the almanac", "incorrect title on the cover of the almanac"] }, 
+                q7: { text: "Lines 83 through 89 suggest that a meaningful life requires", correct: '2', analysis: "Boyne asks, 'Do you enjoy games won by cheating?' and contrasts cheating with playing the 'game of life' honestly. Honesty and fairness in one's actions is the definition of integrity.", choices: ["luck", "integrity", "foresight", "cooperation"] }, 
+                q8: { text: "The statement “All will be adjusted without dislocation” (line 97) indicates that by returning the almanac", correct: '1', analysis: "Boyne and his people are forbidden 'to transfer anything that might divert existing phenomena streams.' The almanac is the 'dislocation.' By returning it, the timeline/future will proceed normally, without being disrupted by foreknowledge.", choices: ["the future will proceed without change", "Knight’s actions will not be punished", "Macy’s agreement will not be honored", "the past will be accepted without regret"] }, 
+                q9: { text: "The description in lines 120 through 122 communicates that Knight", correct: '1', analysis: "Knight inspects the bill, 'Suddenly he turned pale and the laughter drained out of his face.' His extreme change in demeanor happens *after* the counterfeit bill is found, but *before* he inspects it further. This sudden seriousness shows he has realized Boyne's impossible claims were actually true.", choices: ["recognizes that Boyne’s claims were true", "feels deceived by the actions of Boyne", "has regrets that he did not keep the almanac", "is relieved that he did not read the almanac"] }, 
+                q10: { text: "The “beautifully engraved” bill (line 128) symbolizes Knight’s", correct: '4', analysis: "The bill is signed by 'Oliver Wilson Knight, Secretary of the Treasury.' This specific detail about his future role symbolizes his professional success and high career achievement.", choices: ["future marriage", "admirable character", "trusting nature", "successful career"] },
+                q11: { text: "As used in line 8, the word “native” most nearly means", correct: '4', analysis: "The narrator says the names of the rivers are 'as native to me as my own.' This indicates that the names are deeply inherent, familiar, and belong to the narrator's identity.", choices: ["dull", "simple", "unusual", "familiar"] },
+                q12: { text: "Lines 16 through 22 convey the narrator’s perception of the visitors’", correct: '1', analysis: "The narrator calls the visitors 'young fools' who vandalize the ancient, sacred canyon rocks by carving and spray painting. This desecration shows a profound lack of knowledge or appreciation for the place's history and significance (ignorance).", choices: ["ignorance", "anger", "respect", "curiosity"] },
+                q13: { text: "The structure of lines 39 through 59 best serves to highlight the", correct: '3', analysis: "This long, repetitive list focuses on what 'Someone survived to remember,' detailing how the language, stories, memory, and song were kept alive despite the forced removal. This emphasizes the culture's ability to survive and bounce back (resilience).", choices: ["powerlessness of the Cherokee people with outside influence", "pessimism of the Cherokee people in times of stress", "resilience of the Cherokee culture regardless of their relocation", "adaptation of the Cherokee traditions because of change"] },
+                q14: { text: "The phrase “You are here” (lines 16, 60, and 71) emphasizes the narrator’s", correct: '2', analysis: "The phrase anchors the narrator (and the reader) to the specific geographical spot, which is a historical Cherokee site. This connects the narrator's personal presence to the collective, historical memory of the place.", choices: ["amazement at the beauty of the landscape", "personal connection to a historical place", "spiritual belief in a particular god", "desire to relocate to the region"] },
+                q15: { text: "According to lines 9 through 11, most non-musicians view their musical ability as", correct: '1', analysis: "The passage quotes non-musicians saying, 'I can't carry a tune to save my life' or 'I don't have a musical bone in my body.' These phrases express a belief that their musical capability is very low or inadequate, thus limited.", choices: ["limited", "comical", "admirable", "average"] }, 
+                q16: { text: "Lines 17 through 24 support a central idea by emphasizing the", correct: '4', analysis: "The text states that musical knowledge is 'learned, the product of long experience; maybe not years spent over an instrument, but a lifetime spent absorbing music from the open window of every passing car.' This directly supports the idea that music is learned naturally through exposure and listening.", choices: ["differences between virtuoso musical performers and ordinary people", "similarity of musical preferences between different cultures of people", "necessity of training for people to become musical experts", "way that people naturally learn about music through experience"] }, 
+                q17: { text: "Lines 25 through 29 demonstrate that the average person, with basic musical knowledge,", correct: '2', analysis: "The text states that withholding the final 'Do' in a familiar scale makes the listener 'start to squirm' and feel the need for the final note to 'resolve.' This physical and psychological discomfort is a reaction to the incompleteness of the familiar sound pattern.", choices: ["will be amused by an alteration of a familiar scale", "will find discomfort in an incomplete familiar scale", "can adapt incomplete scales to make original music", "can recognize the scale patterns of other cultures"] }, 
+                q18: { text: "Acquiring a “kind of bi-musicality” (lines 34 and 35) is the result of", correct: '2', analysis: "The research mentioned in lines 32-34 studied people who listened to 'both Indian classical and Western classical music.' This demonstrates that experience with two different musical systems leads to 'bi-musicality.'", choices: ["studying two different instruments", "experiencing two different musical systems", "listening to a mixture of classical and contemporary music", "participating in classical musical performances"] }, 
+                q19: { text: "Lines 43 through 46 convey the idea that music can affect a person by", correct: '2', analysis: "The example used is hearing a song that was playing during a breakup and 'bursting into tears.' This demonstrates that music can trigger powerful emotional memories from the past.", choices: ["eliminating unpleasant memories", "evoking past emotions", "maintaining stable moods", "modifying negative attitudes"] }, 
+                q20: { text: "The phrase “gripped by a stubborn earworm” (line 63) most likely refers to music", correct: '4', analysis: "The text states that even when music 'isn’t playing, music continues in our minds.' An 'earworm' is a common term for a song or tune that is obsessively stuck and repeating in one’s head.", choices: ["overplayed on the radio", "trending on social media", "connected to one’s past", "repeating in one’s head"] }, 
+                q21: { text: "The idea presented in lines 69 and 70 is best reflected by which phrase?", correct: '4', analysis: "Lines 69-70 state that music professionals 'owe their existence' to the fact that 'we, too, are musical.' This supports the central thesis that 'just by living and listening, we have all acquired deep musical knowledge,' which is the foundation for the professionals' work.", choices: ["“But when we think about musical expertise, we tend to imagine professionals” (lines 13 and 14)", "“there is a special connection between music and memory” (lines 38 and 39)", "“Music can also absorb elements of autobiographical memory” (line 43)", "“just by living and listening, we have all acquired deep musical knowledge” (lines 76 and 77)"] }, 
+                q22: { text: "The comparison in lines 72 through 75 highlights the notion that musicality", correct: '3', analysis: "The comparison is: knowing music without knowing music theory is like being able to hold a conversation without knowing how to diagram a sentence. The ability to speak fluently is a universal, natural human skill, implying musicality is equally natural.", choices: ["depends upon language skills", "requires knowing the structure", "is as natural as speech", "is based on interaction with others"] }, 
+                q23: { text: "As used in line 77, the phrase “the special purview” most nearly means", correct: '4', analysis: "The sentence states music is *not* the 'special purview of professionals.' Purview means the extent of someone's control, knowledge, or understanding. In this context, it means music is not something *only* understood or claimed by experts.", choices: ["easily composed by", "readily recalled by", "only valued by", "only comprehended by"] }, 
+                q24: { text: "The author advances the argument through use of", correct: '2', analysis: "The author relies heavily on specific instances to prove the point: the scale demonstration, the bimusicality research, the memory/tear example, and the snippet research. These are all concrete illustrations (examples) used to support the claim.", choices: ["questions", "examples", "statistics", "imagery"] }
+            }
+        };
+
+        // --- Navigation and State Management ---
+        function navigate(pageId) {
+            document.querySelectorAll('.page').forEach(page => {
+                page.classList.remove('active');
+            });
+            document.getElementById(pageId).classList.add('active');
+        }
+
+        function startQuiz() {
+            const usernameInput = document.getElementById('username');
+            state.username = usernameInput.value || "Student";
+            document.getElementById('quiz-username').textContent = state.username;
+            // Hide the home page content that isn't the quiz itself on the quiz page.
+            navigate('quiz');
+        }
+
+        function submitQuiz(event) {
+            event.preventDefault();
+            const form = document.getElementById('quiz-form');
+            const formData = new FormData(form);
+            const totalQuestions = Object.keys(state.correctAnswers).length;
+            let score = 0;
+            const incorrectAnswers = [];
+
+            for (const [qId, correctValue] of Object.entries(state.correctAnswers)) {
+                const selectedOption = formData.get(qId);
+                state.answers[qId] = selectedOption; 
+                
+                if (selectedOption === correctValue) {
+                    score++;
+                } else {
+                    incorrectAnswers.push(qId);
+                }
+            }
+            displayResults(score, totalQuestions, incorrectAnswers);
+            navigate('results');
+        }
+
+        function displayResults(score, total, incorrectQIds) {
+            const percentage = Math.round((score / total) * 100);
+            const resultTextElement = document.getElementById('result-text');
+            const scoreElement = document.getElementById('score');
+            const incorrectListElement = document.getElementById('incorrect-answers-list');
+            scoreElement.textContent = `${score}/${total}`;
+
+            if (percentage >= 80) {
+                resultTextElement.innerHTML = `**Excellent work, ${state.username}!** Your score of ${percentage}% shows a strong command of ELA reading comprehension strategies.`;
+                document.querySelector('.score-display').style.backgroundColor = '#d1fae5'; // Green
+            } else if (percentage >= 50) {
+                resultTextElement.innerHTML = `**Good effort, ${state.username}.** Your score of ${percentage}% is solid, but review the strategies for improvement.`;
+                document.querySelector('.score-display').style.backgroundColor = '#fef9c3'; // Yellow
+            } else {
+                resultTextElement.innerHTML = `**Keep practicing, ${state.username}.** Your score of ${percentage}% means you should focus on the strategies guide and the analysis below.`;
+                document.querySelector('.score-display').style.backgroundColor = '#fee2e2'; // Red
+            }
+
+            incorrectListElement.innerHTML = '';
+            incorrectQIds.forEach(qId => {
+                const details = state.questionDetails[qId];
+                const selected = state.answers[qId];
+                const correct = details.correct;
+                
+                const selectedLabel = details.choices[parseInt(selected) - 1] || 'No Answer Selected';
+                const correctLabel = details.choices[parseInt(correct) - 1];
+
+                const incorrectItem = document.createElement('div');
+                incorrectItem.className = 'incorrect-answer';
+                incorrectItem.innerHTML = `
+                    <h4>Question ${qId}. ${details.text}</h4>
+                    <p><strong>Your Answer:</strong> ${selectedLabel} (Option ${selected})</p>
+                    <p class="correct-answer-display"><strong>Correct Answer:</strong> ${correctLabel} (Option ${correct})</p>
+                    <p><strong>Analysis & Strategy:</strong> ${details.analysis}</p>
+                `;
+                incorrectListElement.appendChild(incorrectItem);
+            });
+        }
+        
+        // --- Text-to-Speech (TTS) Implementation --- 
+        // FIX: Implemented logic to improve reliability and prevent "interrupted" error
+        const synth = window.speechSynthesis;
+        let voices = [];
+
+        function populateVoiceList() {
+            voices = synth.getVoices().filter(voice => voice.lang.startsWith('en')); // Filter for English voices
+            const selector = document.getElementById('voice-selector');
+            const readAloudBtn = document.getElementById('read-aloud-btn');
+            selector.innerHTML = ''; // Clear loading message
+
+            if (voices.length === 0) {
+                selector.innerHTML = '<option value="" disabled selected>No English Voices Available</option>';
+                document.getElementById('tts-status').textContent = 'Text-to-Speech is not fully supported by your browser/OS or voices are missing.';
+                readAloudBtn.disabled = true;
+                return;
+            }
+
+            const customOptions = [
+                { name: 'Male (American)', filter: v => v.name.includes('Google US English') || v.name.includes('Daniel') || (v.lang === 'en-US' && v.name.includes('Male')) },
+                { name: 'Female (American)', filter: v => v.name.includes('Google US English') || v.name.includes('Zira') || (v.lang === 'en-US' && v.name.includes('Female')) },
+                { name: 'British Accent', filter: v => v.name.includes('Google UK English') || v.name.includes('British') || v.name.includes('Moira') || (v.lang !== 'en-US' && v.name.includes('Female')) },
+            ];
+
+            customOptions.forEach((opt, index) => {
+                const voice = voices.find(opt.filter) || voices[index] || voices[0];
+                const option = document.createElement('option');
+                option.textContent = `${opt.name} (${voice ? voice.name : 'Default'})`;
+                option.value = voice ? voice.name : voices[0].name; // Use the actual voice name as the value
+                selector.appendChild(option);
+            });
+
+            // Set the button to active once voices load
+            readAloudBtn.disabled = false;
+            document.getElementById('tts-status').textContent = 'Select a voice and click "Start Full Text Read Aloud".';
+        }
+
+        if (synth.onvoiceschanged !== undefined) {
+            synth.onvoiceschanged = populateVoiceList;
+            if (voices.length === 0) {
+                populateVoiceList(); // Attempt to load immediately if event already fired
+            }
+        } else {
+            populateVoiceList();
+        }
+
+        function startReadAloud() {
+            const readAloudBtn = document.getElementById('read-aloud-btn');
+            const ttsStatus = document.getElementById('tts-status');
+
+            // 1. Unconditionally cancel any prior speech attempts for reliability (fixes "interrupted" error)
+            synth.cancel(); 
+            
+            // If the button text indicates we were stopping, then return after canceling
+            if (readAloudBtn.textContent === 'Stop Reading') {
+                readAloudBtn.textContent = 'Start Full Text Read Aloud';
+                ttsStatus.textContent = 'Reading canceled.';
+                return;
+            }
+
+            // 2. Gather ALL text content from the relevant areas (Home & Quiz passages)
+            // Note: This collects the new summaries and instructions on the home page as well.
+            const homeInstructions = document.querySelector('.strategy-guide').textContent;
+            const summaries = document.querySelector('.summary-container').textContent;
+
+            // Collect passage content - handle null if quiz page isn't loaded (though it's in the DOM)
+            const passageA = document.getElementById('passage-a-text') ? document.getElementById('passage-a-text').textContent : '';
+            const passageB = document.getElementById('passage-b-text') ? document.getElementById('passage-b-text').textContent : '';
+            const passageC = document.getElementById('passage-c-text') ? document.getElementById('passage-c-text').textContent : '';
+
+            // Combine everything into one string with separators
+            const fullTextToRead = [
+                'Welcome to the ELA Regents Reading Quiz. Use the information below.',
+                summaries,
+                'Reading Instructions and Strategy Guide.',
+                homeInstructions,
+                'Start of Passage A:',
+                passageA,
+                'Start of Passage B:',
+                passageB,
+                'Start of Passage C:',
+                passageC
+            ]
+            .filter(Boolean) // Remove empty strings
+            .join('\n\n'); 
+            
+            // 3. Select voice and start as before
+            const selectedVoiceName = document.getElementById('voice-selector').value;
+            const selectedVoice = voices.find(v => v.name === selectedVoiceName) || voices[0];
+
+            if (!selectedVoice) {
+                alert("Please select a voice or ensure your browser supports Text-to-Speech.");
+                return;
+            }
+
+            const utterance = new SpeechSynthesisUtterance(fullTextToRead);
+            utterance.voice = selectedVoice;
+            utterance.rate = 0.9; // Slightly slower speed for comprehension
+            utterance.pitch = 1.0;
+
+            utterance.onstart = () => {
+                readAloudBtn.textContent = 'Stop Reading';
+                ttsStatus.textContent = `Reading started with voice: ${selectedVoice.name}`;
+            };
+            utterance.onend = () => {
+                readAloudBtn.textContent = 'Start Full Text Read Aloud';
+                ttsStatus.textContent = 'Reading complete.';
+            };
+            // The explicit cancelation should fix the common "interrupted" error.
+            utterance.onerror = (event) => {
+                readAloudBtn.textContent = 'Start Full Text Read Aloud';
+                ttsStatus.textContent = `Error reading text: ${event.error}. Please try again or choose a different voice.`;
+            };
+            
+            synth.speak(utterance);
+        }
+
+        // --- Initialization ---
+        document.getElementById('quiz-form').addEventListener('submit', submitQuiz);
+        // Ensure the read aloud button triggers the robust function
+        document.getElementById('read-aloud-btn').addEventListener('click', startReadAloud); 
+
+        // Ensure the home page is active on load
+        navigate('home');
+    </script>
+</body>
+</html>
